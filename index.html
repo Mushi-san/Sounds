@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <meta name="description" content="振幅と振動数を動かして、音の大きさと高さの関係を体験しよう。">
+  <title>音の実験室 — 振幅と振動数</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202827;
+      --muted: #64716e;
+      --paper: #f5f6f2;
+      --panel: #fff;
+      --line: #e4e9e4;
+      --green: #14836b;
+      --green-soft: #e4f4ed;
+      --orange: #e47b42;
+      --orange-soft: #fff0e7;
+      font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        radial-gradient(ellipse at 82% 4%, #e8f4eb 0, transparent 31rem),
+        var(--paper);
+      color: var(--ink);
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .page {
+      width: min(1060px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 48px 0 56px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 13px;
+      color: var(--green);
+      font-size: .76rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .eyebrow::before {
+      width: 20px;
+      height: 2px;
+      background: currentColor;
+      content: "";
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      letter-spacing: -.055em;
+      line-height: 1.2;
+    }
+
+    .intro {
+      max-width: 600px;
+      margin: 15px 0 0;
+      color: var(--muted);
+      line-height: 1.9;
+    }
+
+    .lab {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(280px, .8fr);
+      gap: 18px;
+      margin-top: 32px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 12px 35px rgb(40 60 49 / 5%);
+    }
+
+    .wave-card { padding: 24px; }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: -.02em;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      background: #f1f5f2;
+      padding: 7px 10px;
+      color: var(--muted);
+      font-size: .72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .live-badge::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #9aa8a2;
+      content: "";
+    }
+
+    .live-badge.playing::before {
+      background: var(--green);
+      box-shadow: 0 0 0 3px var(--green-soft);
+    }
+
+    .canvas-wrap {
+      height: clamp(210px, 31vw, 290px);
+      margin-top: 20px;
+      overflow: hidden;
+      border-radius: 13px;
+      background: #f7faf8;
+    }
+
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .axis-caption {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 9px;
+      color: #8a9691;
+      font-size: .72rem;
+    }
+
+    .play-button {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--ink);
+      padding: 14px 18px;
+      color: white;
+      cursor: pointer;
+      font-weight: 750;
+      transition: background .2s, transform .2s;
+    }
+
+    .play-button:hover { background: #33423e; }
+    .play-button:active { transform: scale(.99); }
+    .play-button:focus-visible, .preset:focus-visible, input:focus-visible {
+      outline: 3px solid #84c9b3;
+      outline-offset: 3px;
+    }
+
+    .play-icon {
+      width: 0;
+      height: 0;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 9px solid currentColor;
+    }
+
+    .play-button.is-playing .play-icon {
+      width: 10px;
+      height: 12px;
+      border: 0;
+      border-right: 3px solid currentColor;
+      border-left: 3px solid currentColor;
+    }
+
+    .play-hint {
+      margin: 10px 0 0;
+      color: #89938f;
+      font-size: .75rem;
+      text-align: center;
+    }
+
+    .controls { display: grid; gap: 18px; }
+    .control-card { padding: 21px; }
+
+    .control-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-name {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: .96rem;
+      font-weight: 800;
+    }
+
+    .control-name::before {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      background: var(--green);
+      content: "";
+    }
+
+    .frequency-card .control-name::before { background: var(--orange); }
+
+    .value {
+      color: var(--green);
+      font-size: 1.35rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 850;
+      letter-spacing: -.04em;
+    }
+
+    .frequency-card .value { color: var(--orange); }
+    .value small { font-size: .75rem; font-weight: 700; }
+
+    .explanation {
+      min-height: 3em;
+      margin: 8px 0 16px;
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.7;
+    }
+
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 7px;
+      margin: 0;
+      border-radius: 20px;
+      appearance: none;
+      background: linear-gradient(to right, var(--green) 0%, var(--green) var(--progress), #e8eeea var(--progress), #e8eeea 100%);
+      cursor: pointer;
+    }
+
+    .frequency-card input[type="range"] {
+      background: linear-gradient(to right, var(--orange) 0%, var(--orange) var(--progress), #e8eeea var(--progress), #e8eeea 100%);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 19px;
+      height: 19px;
+      border: 3px solid white;
+      border-radius: 50%;
+      appearance: none;
+      background: var(--green);
+      box-shadow: 0 1px 5px rgb(20 50 38 / 25%);
+    }
+
+    .frequency-card input[type="range"]::-webkit-slider-thumb { background: var(--orange); }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 3px solid white;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 1px 5px rgb(20 50 38 / 25%);
+    }
+    .frequency-card input[type="range"]::-moz-range-thumb { background: var(--orange); }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      color: #8a9691;
+      font-size: .7rem;
+    }
+
+    .takeaway {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .takeaway-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgb(255 255 255 / 72%);
+      padding: 16px;
+    }
+
+    .takeaway-icon {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: .88rem;
+      font-weight: 900;
+    }
+
+    .takeaway-item:nth-child(2) .takeaway-icon {
+      background: var(--orange-soft);
+      color: var(--orange);
+    }
+
+    .takeaway-item strong {
+      display: block;
+      margin: 1px 0 4px;
+      font-size: .83rem;
+    }
+
+    .takeaway-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .75rem;
+      line-height: 1.6;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .presets-label {
+      margin-right: 3px;
+      color: var(--muted);
+      font-size: .76rem;
+      font-weight: 700;
+    }
+
+    .preset {
+      border: 1px solid #dfe7e1;
+      border-radius: 999px;
+      background: white;
+      padding: 7px 12px;
+      color: #4c5a55;
+      cursor: pointer;
+      font-size: .74rem;
+      transition: border-color .2s, background .2s;
+    }
+
+    .preset:hover { border-color: #9bcab8; background: #f4faf6; }
+
+    footer {
+      margin-top: 32px;
+      color: #89938f;
+      font-size: .7rem;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .page { width: min(600px, calc(100% - 28px)); padding-top: 32px; }
+      .lab { grid-template-columns: 1fr; gap: 14px; margin-top: 24px; }
+      .controls { grid-template-columns: 1fr 1fr; gap: 12px; }
+      .control-card { padding: 17px; }
+      .explanation { min-height: 4.8em; }
+      .wave-card { padding: 19px; }
+    }
+
+    @media (max-width: 480px) {
+      .controls, .takeaway { grid-template-columns: 1fr; }
+      .explanation { min-height: 0; }
+      .value { font-size: 1.2rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">SOUND LAB / 01</p>
+      <h1>音の波を、<br>動かしてみよう。</h1>
+      <p class="intro">音は、空気の振動が波のように伝わるもの。つまみを動かして、波の形と聞こえ方の変化を観察してみましょう。</p>
+    </header>
+
+    <section class="lab" aria-label="音の実験">
+      <section class="card wave-card" aria-labelledby="wave-heading">
+        <div class="section-heading">
+          <h2 id="wave-heading">いまの音の波</h2>
+          <span class="live-badge" id="status" aria-live="polite">音は停止中</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="waveform" role="img" aria-label="現在の音の波形"></canvas>
+        </div>
+        <div class="axis-caption"><span>空気の振動</span><span>時間の流れ →</span></div>
+        <button class="play-button" id="play" type="button" aria-pressed="false">
+          <span class="play-icon" aria-hidden="true"></span>
+          <span id="play-label">音を鳴らす</span>
+        </button>
+        <p class="play-hint">音量に注意して、再生ボタンを押してください</p>
+      </section>
+
+      <div class="controls">
+        <section class="card control-card amplitude-card" aria-labelledby="amplitude-heading">
+          <div class="control-title">
+            <label class="control-name" id="amplitude-heading" for="amplitude">振幅</label>
+            <output class="value" id="amplitude-value" for="amplitude">50<small>%</small></output>
+          </div>
+          <p class="explanation">波の高さ。大きくすると、音が大きく聞こえます。</p>
+          <input id="amplitude" type="range" min="0" max="100" value="50" aria-label="振幅">
+          <div class="range-labels"><span>小さい</span><span>大きい</span></div>
+        </section>
+
+        <section class="card control-card frequency-card" aria-labelledby="frequency-heading">
+          <div class="control-title">
+            <label class="control-name" id="frequency-heading" for="frequency">振動数</label>
+            <output class="value" id="frequency-value" for="frequency">440<small> Hz</small></output>
+          </div>
+          <p class="explanation">1秒間に振動する回数。多いほど、高い音になります。</p>
+          <input id="frequency" type="range" min="100" max="1000" value="440" aria-label="振動数">
+          <div class="range-labels"><span>少ない・低い</span><span>多い・高い</span></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="takeaway" aria-label="音の性質">
+      <article class="takeaway-item">
+        <span class="takeaway-icon" aria-hidden="true">↕</span>
+        <div><strong>振幅 → 音の大きさ</strong><p>波の山と谷の幅が大きいほど、音は大きくなります。</p></div>
+      </article>
+      <article class="takeaway-item">
+        <span class="takeaway-icon" aria-hidden="true">〰</span>
+        <div><strong>振動数 → 音の高さ</strong><p>波の間隔が細かいほど、音は高くなります。</p></div>
+      </article>
+    </section>
+
+    <nav class="presets" aria-label="音のプリセット">
+      <span class="presets-label">ためしてみよう</span>
+      <button class="preset" type="button" data-amplitude="25" data-frequency="220">低くて小さい</button>
+      <button class="preset" type="button" data-amplitude="85" data-frequency="220">低くて大きい</button>
+      <button class="preset" type="button" data-amplitude="25" data-frequency="880">高くて小さい</button>
+      <button class="preset" type="button" data-amplitude="85" data-frequency="880">高くて大きい</button>
+    </nav>
+
+    <footer>振幅を変えても音の高さはそのまま。振動数を変えても音の大きさはそのまま。<br>※聞こえ方には個人差があります。音量を小さめにしてお試しください。</footer>
+  </main>
+
+  <script>
+    const amplitude = document.querySelector("#amplitude");
+    const frequency = document.querySelector("#frequency");
+    const amplitudeValue = document.querySelector("#amplitude-value");
+    const frequencyValue = document.querySelector("#frequency-value");
+    const canvas = document.querySelector("#waveform");
+    const context = canvas.getContext("2d");
+    const playButton = document.querySelector("#play");
+    const playLabel = document.querySelector("#play-label");
+    const status = document.querySelector("#status");
+    let audioContext;
+    let oscillator;
+    let gain;
+
+    function drawWave() {
+      const bounds = canvas.getBoundingClientRect();
+      const pixelRatio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(bounds.width * pixelRatio);
+      canvas.height = Math.round(bounds.height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+      const width = bounds.width;
+      const height = bounds.height;
+      const center = height / 2;
+      const amplitudeRatio = Number(amplitude.value) / 100;
+      const frequencyHz = Number(frequency.value);
+      const waveHeight = Math.min(height * .39, height * .39 * amplitudeRatio);
+
+      context.clearRect(0, 0, width, height);
+      context.strokeStyle = "#e5ece7";
+      context.lineWidth = 1;
+      for (let x = 0; x <= width; x += width / 8) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, height);
+        context.stroke();
+      }
+      for (let y = 0; y <= height; y += height / 4) {
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+        context.stroke();
+      }
+
+      context.strokeStyle = "#b8d5c8";
+      context.setLineDash([4, 5]);
+      context.beginPath();
+      context.moveTo(0, center);
+      context.lineTo(width, center);
+      context.stroke();
+      context.setLineDash([]);
+
+      context.beginPath();
+      for (let x = 0; x <= width; x += 1) {
+        const phase = (x / width) * frequencyHz * .04 * Math.PI * 2;
+        const y = center - Math.sin(phase) * waveHeight;
+        if (x === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.strokeStyle = "#16866c";
+      context.lineWidth = 3;
+      context.lineJoin = "round";
+      context.lineCap = "round";
+      context.stroke();
+    }
+
+    function updateControls() {
+      const amplitudePercent = Number(amplitude.value);
+      const frequencyHz = Number(frequency.value);
+      amplitudeValue.innerHTML = `${amplitudePercent}<small>%</small>`;
+      frequencyValue.innerHTML = `${frequencyHz}<small> Hz</small>`;
+      amplitude.style.setProperty("--progress", `${amplitudePercent}%`);
+      frequency.style.setProperty("--progress", `${((frequencyHz - 100) / 900) * 100}%`);
+
+      if (gain && oscillator) {
+        const now = audioContext.currentTime;
+        gain.gain.setTargetAtTime(amplitudePercent / 100 * .2, now, .025);
+        oscillator.frequency.setTargetAtTime(frequencyHz, now, .025);
+      }
+      drawWave();
+    }
+
+    async function toggleSound() {
+      if (oscillator) {
+        oscillator.stop();
+        oscillator.disconnect();
+        gain.disconnect();
+        oscillator = undefined;
+        gain = undefined;
+        playButton.classList.remove("is-playing");
+        playButton.setAttribute("aria-pressed", "false");
+        playLabel.textContent = "音を鳴らす";
+        status.textContent = "音は停止中";
+        status.classList.remove("playing");
+        return;
+      }
+
+      if (!audioContext) audioContext = new AudioContext();
+      await audioContext.resume();
+      oscillator = audioContext.createOscillator();
+      gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = Number(frequency.value);
+      gain.gain.value = Number(amplitude.value) / 100 * .2;
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start();
+      playButton.classList.add("is-playing");
+      playButton.setAttribute("aria-pressed", "true");
+      playLabel.textContent = "音を止める";
+      status.textContent = "音を再生中";
+      status.classList.add("playing");
+    }
+
+    amplitude.addEventListener("input", updateControls);
+    frequency.addEventListener("input", updateControls);
+    playButton.addEventListener("click", toggleSound);
+    document.querySelectorAll(".preset").forEach((button) => {
+      button.addEventListener("click", () => {
+        amplitude.value = button.dataset.amplitude;
+        frequency.value = button.dataset.frequency;
+        updateControls();
+      });
+    });
+    new ResizeObserver(drawWave).observe(canvas);
+    updateControls();
+  </script>
+</body>
+</html>
